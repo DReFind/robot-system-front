@@ -53,9 +53,9 @@
           <i>0</i>
         </button>
 
-        <button class="login-btn">
+        <RouterLink class="login-btn" to="/login">
           登录
-        </button>
+        </RouterLink>
 
       </div>
 
