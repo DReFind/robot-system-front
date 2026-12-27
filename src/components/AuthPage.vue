@@ -23,8 +23,8 @@ function validateUsername(value) {
 }
 function validatePassword(value) {
   if (!value) return '请输入密码'
-  if (value.length < 8 || value.length > 20) return '密码长度需为8–20位'
-  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return '密码需同时包含字母和数字'
+  if (value.length < 6 || value.length > 20) return '密码长度需为6–20位'
+  // if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return '密码需同时包含字母和数字'
   return ''
 }
 
@@ -38,13 +38,19 @@ async function submitLogin() {
   if (Object.keys(errors).length) return
   submitting.value = true
   try {
-    const result = await loginRequest({
-      username: login.username.trim(),
-      password: login.password,
-      captcha: login.captcha.trim()
-    })
-    if (result.token) sessionStorage.setItem('token', result.token)
-    emit('login-success', result.role)
+   const result = await loginRequest({
+  username: login.username.trim(),
+  password: login.password
+})
+
+sessionStorage.setItem('token', result.token)
+
+sessionStorage.setItem(
+  'userInfo',
+  JSON.stringify(result.user)
+)
+
+emit('login-success', result.role)
   } catch (error) {
     notice.value = error.message || '登录失败，请稍后重试'
   } finally {
