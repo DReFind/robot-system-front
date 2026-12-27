@@ -5,6 +5,13 @@ const roleRoutes = {
   ADMIN: 'admin'
 }
 
+// 将后端返回的中文角色名称转换成前端角色标识
+const roleNameMap = {
+  '用户': 'USER',
+  '商家': 'SALES',
+  '管理员': 'ADMIN'
+}
+
 export async function login(credentials) {
   const response = await fetch('/api/login', {
     method: 'POST',
@@ -21,27 +28,26 @@ export async function login(credentials) {
 
   // HTTP 请求失败
   if (!response.ok) {
-    throw new Error(result?.message || '登录失败')
+    throw new Error(result?.msg || '登录失败')
   }
 
-  // 兼容后端 Result.success 返回 code=0 或 code=200
-  if (
-    result?.code != null &&
-    ![0, 200].includes(Number(result.code))
-  ) {
-    throw new Error(result.message || '登录失败')
+  // 后端 Result 中 code = 1 表示成功
+  if (Number(result?.code) !== 1) {
+    throw new Error(result?.msg || '账号或密码错误')
   }
 
-  const data = result.data ?? result
+  const data = result.data
 
-  const roleName = String(data.role || '')
-    .toUpperCase()
-    .replace(/^ROLE_/, '')
+  if (!data) {
+    throw new Error('后端没有返回用户信息')
+  }
 
+  // 获取后端角色名称并转换成前端角色标识
+  const roleName = roleNameMap[data.role_name]
   const role = roleRoutes[roleName]
 
   if (!role) {
-    throw new Error('无法识别用户角色：' + data.role)
+    throw new Error('无法识别用户角色：' + data.role_name)
   }
 
   if (!data.token) {
@@ -55,7 +61,8 @@ export async function login(credentials) {
       id: data.id,
       account: data.account,
       name: data.name,
-      role: data.role
+      role: roleName,
+      roleName: data.role_name
     }
   }
 }
