@@ -1,54 +1,62 @@
+
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { getBanners } from '../api/index.js'
 
+// 当前显示的轮播图下标
 const currentIndex = ref(0)
 
-const banners = [
-  {
-    image: '/front-image-simple/user-index-image-lunbo1.png',
-    tag: 'INTELLIGENT ROBOT',
-    title: '探索智能机器人的未来',
-    description:
-      '新一代智能机器人产品，为生活、商业与工业场景提供更加智能的解决方案。'
-  },
-  {
-    image: '/front-image-simple/user-index-image-lunbo2.png',
-    tag: 'SMART SERVICE',
-    title: '让机器人服务每一个场景',
-    description:
-      '从餐饮服务到智能巡检，让机器人帮助企业提升效率，创造更多可能。'
-  },
-  {
-    image: '/front-image-simple/user-index-lunbo3.jpeg',
-    tag: 'ROBOT TECHNOLOGY',
-    title: '科技，让未来触手可及',
-    description:
-      '融合人工智能、智能感知与自主导航技术，打造更加智能的机器人产品。'
-  }
-]
+// 后端返回的轮播图数据
+const banners = ref([])
 
+// 自动轮播定时器
 let timer = null
 
+// 获取轮播图
+async function loadBanners() {
+  try {
+    const data = await getBanners()
+
+    banners.value = data
+
+    console.log('获取到的轮播图：', banners.value)
+  } catch (error) {
+    console.error('获取轮播图失败：', error)
+    banners.value = []
+  }
+}
+
+// 下一张
 function nextSlide() {
+  if (banners.value.length <= 1) return
+
   currentIndex.value =
-    (currentIndex.value + 1) % banners.length
+    (currentIndex.value + 1) % banners.value.length
 }
 
+// 上一张
 function prevSlide() {
+  if (banners.value.length <= 1) return
+
   currentIndex.value =
-    (currentIndex.value - 1 + banners.length) % banners.length
+    (currentIndex.value - 1 + banners.value.length) % banners.value.length
 }
 
+// 点击指示器切换
 function goToSlide(index) {
   currentIndex.value = index
 }
 
+// 开始自动轮播
 function startAutoPlay() {
+  if (timer || banners.value.length <= 1) return
+
   timer = setInterval(() => {
     nextSlide()
   }, 5000)
 }
 
+// 停止自动轮播
 function stopAutoPlay() {
   if (timer) {
     clearInterval(timer)
@@ -56,17 +64,19 @@ function stopAutoPlay() {
   }
 }
 
-onMounted(() => {
+// 页面加载后获取轮播图
+onMounted(async () => {
+  await loadBanners()
   startAutoPlay()
 })
 
+// 组件销毁时清除定时器
 onUnmounted(() => {
   stopAutoPlay()
 })
 </script>
 
 <template>
-
   <section
     class="hero"
     @mouseenter="stopAutoPlay"
@@ -76,11 +86,11 @@ onUnmounted(() => {
     <!-- 轮播图片 -->
     <div
       v-for="(banner, index) in banners"
-      :key="index"
+      :key="banner.id"
       class="hero-slide"
       :class="{ active: currentIndex === index }"
       :style="{
-        backgroundImage: `url(${banner.image})`
+        backgroundImage: `url(${banner.imageUrl})`
       }"
     >
 
@@ -91,15 +101,15 @@ onUnmounted(() => {
       <div class="hero-content">
 
         <div class="hero-tag">
-          {{ banner.tag }}
+          INTELLIGENT ROBOT
         </div>
 
         <h1>
-          {{ banner.title }}
+          探索智能机器人的未来
         </h1>
 
         <p>
-          {{ banner.description }}
+          新一代智能机器人产品，为生活、商业与工业场景提供更加智能的解决方案。
         </p>
 
         <div class="hero-buttons">
@@ -121,6 +131,7 @@ onUnmounted(() => {
 
     <!-- 左箭头 -->
     <button
+      v-if="banners.length > 1"
       class="hero-arrow hero-arrow-left"
       @click="prevSlide"
     >
@@ -129,6 +140,7 @@ onUnmounted(() => {
 
     <!-- 右箭头 -->
     <button
+      v-if="banners.length > 1"
       class="hero-arrow hero-arrow-right"
       @click="nextSlide"
     >
@@ -136,15 +148,25 @@ onUnmounted(() => {
     </button>
 
     <!-- 底部指示器 -->
-    <div class="hero-indicators">
-
+    <div
+      v-if="banners.length > 1"
+      class="hero-indicators"
+    >
       <button
         v-for="(banner, index) in banners"
-        :key="index"
+        :key="banner.id"
         :class="{ active: currentIndex === index }"
         @click="goToSlide(index)"
       ></button>
+    </div>
 
+    <!-- 没有轮播图时的提示 -->
+    <div
+      v-if="banners.length === 0"
+      class="hero-content"
+    >
+      <h1>欢迎来到机器人产品商城</h1>
+      <p>暂无轮播图，请稍后再试。</p>
     </div>
 
     <!-- 向下滚动 -->
@@ -154,5 +176,4 @@ onUnmounted(() => {
     </div>
 
   </section>
-
 </template>

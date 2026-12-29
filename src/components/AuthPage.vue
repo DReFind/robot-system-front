@@ -5,8 +5,19 @@ import { login as loginRequest } from '../api/auth.js'
 const props = defineProps({ mode: { type: String, default: 'login' } })
 const emit = defineEmits(['login-success'])
 const isRegister = computed(() => props.mode === 'register')
-const login = reactive({ username: '', password: '', captcha: '' })
-const register = reactive({ username: '', password: '', confirmPassword: '', role: 'user', phone: '', email: '', captcha: '' })
+const login = reactive({
+  username: '',
+  password: ''
+})
+
+const register = reactive({
+  username: '',
+  password: '',
+  confirmPassword: '',
+  role: 'user',
+  phone: '',
+  email: ''
+})
 const errors = reactive({})
 const notice = ref('')
 const submitting = ref(false)
@@ -87,11 +98,7 @@ function submitRegister() {
             <div class="label-row"><label class="field-label" for="login-password">密码</label><a href="#" @click.prevent="notice = '找回密码功能暂未开放。'">忘记密码？</a></div>
             <div class="input-wrap" :class="{ invalid: errors.password }"><span class="field-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg></span><input id="login-password" v-model="login.password" type="password" autocomplete="current-password" placeholder="请输入密码" @input="clearError('password')"></div><small v-if="errors.password" class="field-error">{{ errors.password }}</small>
             <label class="field-label captcha-label" for="login-captcha">验证码</label>
-            <div class="captcha-row">
-              <div class="input-wrap captcha-wrap"><span class="field-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8" cy="10" r="1.3"/><path d="m5 17 4-4 3 2 3-4 4 6M15.5 8h2"/></svg></span><input id="login-captcha" v-model="login.captcha" placeholder="请输入图形验证码"></div>
-              <!-- 接入验证码接口后，在此区域显示后端返回的图片并提供刷新操作。 -->
-              <div class="captcha-image" role="img" aria-label="图形验证码图片显示区域"><span>验证码图片</span><i></i><b></b><small>CAPTCHA</small></div>
-            </div>
+            
             <button class="submit-button" type="submit" :disabled="submitting">{{ submitting ? '正在登录…' : '登 录' }} <span>→</span></button>
             <p class="switch-prompt">还没有账号？<RouterLink to="/register">立即注册</RouterLink></p>
           </form>
@@ -103,10 +110,7 @@ function submitRegister() {
             <div class="form-row"><div class="form-column"><label class="field-label compact-label" for="register-phone">手机号 <span>选填</span></label><div class="input-wrap" :class="{ invalid: errors.phone }"><input id="register-phone" v-model="register.phone" inputmode="tel" placeholder="手机号" @input="clearError('phone')"></div><small v-if="errors.phone" class="field-error">{{ errors.phone }}</small></div><div class="form-column"><label class="field-label compact-label" for="register-role">账号类型</label><div class="select-wrap compact-select"><select id="register-role" v-model="register.role"><option value="user">普通用户</option><option value="seller">商家</option></select><span class="select-chevron">⌄</span></div></div></div>
             <label class="field-label compact-label" for="register-email">邮箱 <span>选填</span></label><div class="input-wrap" :class="{ invalid: errors.email }"><input id="register-email" v-model="register.email" type="email" autocomplete="email" placeholder="用于接收账号通知" @input="clearError('email')"></div><small v-if="errors.email" class="field-error">{{ errors.email }}</small>
             <label class="field-label compact-label captcha-label" for="register-captcha">验证码</label>
-            <div class="captcha-row">
-              <div class="input-wrap captcha-wrap"><span class="field-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8" cy="10" r="1.3"/><path d="m5 17 4-4 3 2 3-4 4 6M15.5 8h2"/></svg></span><input id="register-captcha" v-model="register.captcha" placeholder="请输入图形验证码"></div>
-              <div class="captcha-image" role="img" aria-label="图形验证码图片显示区域"><span>验证码图片</span><i></i><b></b><small>CAPTCHA</small></div>
-            </div>
+            
             <button class="submit-button" type="submit">创建账号 <span>→</span></button>
             <p class="switch-prompt">已经有账号？<RouterLink to="/login">返回登录</RouterLink></p>
           </form>

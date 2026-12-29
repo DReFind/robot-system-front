@@ -1,15 +1,16 @@
 
 const roleRoutes = {
-  USER: 'user',
-  SALES: 'seller',
-  ADMIN: 'admin'
+  USER: 'UserHome',
+  SALES: 'SellerHome',
+  ADMIN: 'AdminHome'
 }
 
 // 将后端返回的中文角色名称转换成前端角色标识
+// 后端角色 ID 对应前端角色标识
 const roleNameMap = {
-  '用户': 'USER',
-  '商家': 'SALES',
-  '管理员': 'ADMIN'
+  1: 'ADMIN',  // 管理员
+  2: 'SALES',  // 商家
+  3: 'USER'    // 普通用户
 }
 
 export async function login(credentials) {
