@@ -1,4 +1,3 @@
-
 <script setup>
 import { useRouter } from 'vue-router'
 
@@ -25,12 +24,9 @@ function goDetail() {
 <template>
   <article class="robot-card">
     <div class="robot-image">
-      <img
-        :src="robot.coverImage"
-        :alt="robot.productName"
-      />
+      <img :src="robot.coverImage" :alt="robot.productName" />
 
-      <button class="heart-btn">
+      <button class="heart-btn" @click.stop="handleAddCart(product)" title="加入购物车">
         ♡
       </button>
     </div>

@@ -66,6 +66,38 @@ export async function getProductDetail(id) {
 
   return result.data
 }
+
 /**
- * 用户注册
+ * 搜索商品
+ * @param {string} keyword 搜索关键词
  */
+export async function searchProducts(keyword) {
+  const token = sessionStorage.getItem('token')
+
+  const response = await fetch(
+    `/api/user/index/search?keyword=${encodeURIComponent(keyword)}`,
+    {
+      method: 'GET',
+      headers: {
+        Authorization: token
+      }
+    }
+  )
+
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.msg || '搜索商品失败')
+  }
+
+  // 后端当前用 error 表示没有搜索到商品
+  if (Number(result.code) !== 1) {
+    if (result.msg === '搜索商品失败') {
+      return []
+    }
+
+    throw new Error(result.msg || '搜索商品失败')
+  }
+
+  return result.data || []
+}
