@@ -134,6 +134,7 @@ export async function addCartItem(productId) {
   return result.data
 }
 // 查询购物车
+// 查询购物车
 export async function getCartItems() {
   const token = sessionStorage.getItem('token')
 
@@ -141,12 +142,26 @@ export async function getCartItems() {
     throw new Error('请先登录')
   }
 
-  const response = await fetch('/api/cartItem/select', {
-    method: 'GET',
-    headers: {
-      'Authorization': token
+  // 获取当前登录用户信息
+  const userInfo = JSON.parse(
+    sessionStorage.getItem('userInfo') || '{}'
+  )
+
+  const userId = userInfo.id
+
+  if (!userId) {
+    throw new Error('未获取到当前用户ID，请重新登录')
+  }
+
+  const response = await fetch(
+    `/api/cartItem/select?userId=${userId}`,
+    {
+      method: 'GET',
+      headers: {
+        'Authorization': token
+      }
     }
-  })
+  )
 
   const result = await response.json()
 
@@ -160,8 +175,6 @@ export async function getCartItems() {
 
   return result.data || []
 }
-
-
 // 修改购物车
 export async function updateCartItem(data) {
   const token = sessionStorage.getItem('token')

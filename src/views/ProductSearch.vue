@@ -1,8 +1,7 @@
-
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted,onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { searchProducts,addCartItem } from '../api/index.js'
+import { searchProducts, addCartItem ,getCartItems} from '../api/index.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -12,7 +11,25 @@ const searchInput = ref('')
 const products = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
+// 已加入购物车的商品ID
+const addedProductIds = ref([])
 
+// 正在加入购物车的商品ID
+const addingProductIds = ref([])
+
+
+// 根据购物车数据同步所有商品的心形状态
+async function syncCartStatus() {
+  try {
+    const cartItems = await getCartItems()
+
+    addedProductIds.value = cartItems.map(
+      item => Number(item.productId)
+    )
+  } catch (error) {
+    console.error('同步购物车状态失败：', error)
+  }
+}
 // 加载商品搜索结果
 async function loadProducts() {
   if (!keyword.value.trim()) {
@@ -23,6 +40,7 @@ async function loadProducts() {
 
   loading.value = true
   errorMessage.value = ''
+
 
   try {
     // 调用后端搜索接口
@@ -37,28 +55,27 @@ async function loadProducts() {
 }
 
 // 点击搜索按钮或按回车
-async function handleSearch() {
-  const value = searchInput.value.trim()
+async function handleAddCart(product) {
+  if (addingProductIds.value.includes(product.id)) return
 
-  if (!value) {
-    keyword.value = ''
-    products.value = []
-    errorMessage.value = '请输入商品名称或关键词'
-    return
+  addingProductIds.value.push(product.id)
+
+  try {
+    await addCartItem(product.id)
+
+    await syncCartStatus()
+
+    window.dispatchEvent(new Event('cart-updated'))
+
+    alert(`「${product.productName}」已成功加入购物车！`)
+  } catch (error) {
+    console.error('加入购物车失败：', error)
+    alert(error.message || '加入购物车失败')
+  } finally {
+    addingProductIds.value = addingProductIds.value.filter(
+      id => id !== product.id
+    )
   }
-
-  keyword.value = value
-
-  // 更新浏览器地址栏中的关键词
-  router.replace({
-    name: 'ProductSearch',
-    query: {
-      keyword: value
-    }
-  })
-
-  // 调用后端接口
-  await loadProducts()
 }
 
 // 跳转商品详情
@@ -69,17 +86,17 @@ function goToDetail(id) {
   })
 }
 // 加入购物车
-async function handleAddCart(product) {
-  try {
-    await addCartItem(product.id)
+// async function handleAddCart(product) {
+//   try {
+//     await addCartItem(product.id)
 
-    alert(`「${product.productName}」已成功加入购物车！`)
-    window.dispatchEvent(new Event('cart-updated'))
-  } catch (error) {
-    console.error('加入购物车失败：', error)
-    alert(error.message || '加入购物车失败，请稍后重试')
-  }
-}
+//     alert(`「${product.productName}」已成功加入购物车！`)
+//     window.dispatchEvent(new Event('cart-updated'))
+//   } catch (error) {
+//     console.error('加入购物车失败：', error)
+//     alert(error.message || '加入购物车失败，请稍后重试')
+//   }
+// }
 // 库存状态文字
 function stockText(stock) {
   if (Number(stock) <= 0) return '暂时缺货'
@@ -94,11 +111,18 @@ function stockClass(stock) {
   return 'stock-normal'
 }
 
-// 进入页面时，读取 URL 中的关键词并搜索
 onMounted(() => {
   keyword.value = String(route.query.keyword || '').trim()
   searchInput.value = keyword.value
+
   loadProducts()
+  syncCartStatus()
+
+  window.addEventListener('cart-updated', syncCartStatus)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('cart-updated', syncCartStatus)
 })
 </script>
 
@@ -141,17 +165,9 @@ onMounted(() => {
 
           <span class="search-icon">⌕</span>
 
-          <input
-            v-model="searchInput"
-            type="text"
-            placeholder="请输入商品名称或关键词"
-            @keyup.enter="handleSearch"
-          />
+          <input v-model="searchInput" type="text" placeholder="请输入商品名称或关键词" @keyup.enter="handleSearch" />
 
-          <button
-            @click="handleSearch"
-            :disabled="loading"
-          >
+          <button @click="handleSearch" :disabled="loading">
             {{ loading ? '搜索中...' : '搜索' }}
           </button>
 
@@ -171,10 +187,7 @@ onMounted(() => {
           </p>
         </div>
 
-        <div
-          v-if="!loading && !errorMessage"
-          class="result-count"
-        >
+        <div v-if="!loading && !errorMessage" class="result-count">
           共找到
           <strong>{{ products.length }}</strong>
           件商品
@@ -192,10 +205,7 @@ onMounted(() => {
       </div>
 
       <!-- 错误或无结果 -->
-      <div
-        v-else-if="errorMessage || products.length === 0"
-        class="empty-card"
-      >
+      <div v-else-if="errorMessage || products.length === 0" class="empty-card">
 
         <div class="empty-icon">⌕</div>
 
@@ -214,33 +224,34 @@ onMounted(() => {
       <!-- 商品列表 -->
       <section v-else class="product-list">
 
-        <article
-          v-for="product in products"
-          :key="product.id"
-          class="product-card"
-          @click="goToDetail(product.id)"
-        >
-         <button
-            class="heart-btn"
-            @click.stop="handleAddCart(product)"
-            title="加入购物车"
-          >
-            ♡
-          </button>
+        <article v-for="product in products" :key="product.id" class="product-card" @click="goToDetail(product.id)">
+          <button
+  class="heart-btn"
+  :class="{
+    'is-added': addedProductIds.includes(Number(product.id))
+  }"
+  :disabled="addingProductIds.includes(product.id)"
+  @click.stop="handleAddCart(product)"
+  title="加入购物车"
+>
+  {{
+    addingProductIds.includes(product.id)
+      ? '…'
+      : addedProductIds.includes(Number(product.id))
+        ? '♥'
+        : '♡'
+  }}
+</button>
           <!-- 商品图片 -->
           <div class="product-image">
 
-            <img
-              v-if="product.coverImage"
-              :src="product.coverImage"
-              :alt="product.productName"
-            />
+            <img v-if="product.coverImage" :src="product.coverImage" :alt="product.productName" />
 
             <div v-else class="no-image">
               <span>🤖</span>
               <small>暂无商品图片</small>
             </div>
-           
+
           </div>
 
 
@@ -516,6 +527,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 18px;
 }
+
 .product-card {
   position: relative;
 }
@@ -541,13 +553,34 @@ onMounted(() => {
 
   cursor: pointer;
   transition: all 0.25s;
+
+
+  
+}
+/* 已加入购物车：红色实心心形 */
+.product-card .heart-btn.is-added {
+  color: #e53935;
+  background: #fff1f0;
 }
 
-.product-card .heart-btn:hover {
+/* 已加入状态下鼠标悬停 */
+.product-card .heart-btn.is-added:hover {
+  color: #c62828;
+  background: #ffe0dd;
+}
+
+/* 正在添加时 */
+.product-card .heart-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.product-card .heart-btn:not(.is-added):hover {
   background: #2563eb;
   color: white;
   transform: scale(1.1);
 }
+
 .product-card {
   display: flex;
   gap: 25px;
