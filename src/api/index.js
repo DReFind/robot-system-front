@@ -101,3 +101,117 @@ export async function searchProducts(keyword) {
 
   return result.data || []
 }
+// 添加商品到购物车
+export async function addCartItem(productId) {
+  const token = sessionStorage.getItem('token')
+
+  if (!token) {
+    throw new Error('请先登录')
+  }
+
+  const response = await fetch('/api/cartItem/add', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': token
+    },
+    body: JSON.stringify({
+      productId: Number(productId),
+      quantity: 1
+    })
+  })
+
+  const result = await response.json()
+
+  if (response.status === 401) {
+    throw new Error('登录已过期，请重新登录')
+  }
+
+  if (!response.ok || Number(result.code) !== 1) {
+    throw new Error(result.msg || '加入购物车失败')
+  }
+
+  return result.data
+}
+// 查询购物车
+export async function getCartItems() {
+  const token = sessionStorage.getItem('token')
+
+  if (!token) {
+    throw new Error('请先登录')
+  }
+
+  const response = await fetch('/api/cartItem/select', {
+    method: 'GET',
+    headers: {
+      'Authorization': token
+    }
+  })
+
+  const result = await response.json()
+
+  if (response.status === 401) {
+    throw new Error('登录已过期，请重新登录')
+  }
+
+  if (!response.ok || Number(result.code) !== 1) {
+    throw new Error(result.msg || '获取购物车失败')
+  }
+
+  return result.data || []
+}
+
+
+// 修改购物车
+export async function updateCartItem(data) {
+  const token = sessionStorage.getItem('token')
+
+  if (!token) {
+    throw new Error('请先登录')
+  }
+
+  const response = await fetch('/api/cartItem/update', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': token
+    },
+    body: JSON.stringify(data)
+  })
+
+  const result = await response.json()
+
+  if (!response.ok || Number(result.code) !== 1) {
+    throw new Error(result.msg || '修改购物车失败')
+  }
+
+  return result.data
+}
+
+
+// 删除购物车商品
+export async function deleteCartItem(id) {
+  const token = sessionStorage.getItem('token')
+
+  if (!token) {
+    throw new Error('请先登录')
+  }
+
+  const response = await fetch(
+    `/api/cartItem/delete?id=${id}`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': token
+      }
+    }
+  )
+
+  const result = await response.json()
+
+  if (!response.ok || Number(result.code) !== 1) {
+    throw new Error(result.msg || '删除购物车商品失败')
+  }
+
+  return result.data
+}

@@ -2,7 +2,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { searchProducts } from '../api/index.js'
+import { searchProducts,addCartItem } from '../api/index.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -68,7 +68,18 @@ function goToDetail(id) {
     params: { id }
   })
 }
+// 加入购物车
+async function handleAddCart(product) {
+  try {
+    await addCartItem(product.id)
 
+    alert(`「${product.productName}」已成功加入购物车！`)
+    window.dispatchEvent(new Event('cart-updated'))
+  } catch (error) {
+    console.error('加入购物车失败：', error)
+    alert(error.message || '加入购物车失败，请稍后重试')
+  }
+}
 // 库存状态文字
 function stockText(stock) {
   if (Number(stock) <= 0) return '暂时缺货'
@@ -209,7 +220,13 @@ onMounted(() => {
           class="product-card"
           @click="goToDetail(product.id)"
         >
-
+         <button
+            class="heart-btn"
+            @click.stop="handleAddCart(product)"
+            title="加入购物车"
+          >
+            ♡
+          </button>
           <!-- 商品图片 -->
           <div class="product-image">
 
@@ -223,14 +240,9 @@ onMounted(() => {
               <span>🤖</span>
               <small>暂无商品图片</small>
             </div>
-            <button
-              class="heart-btn"
-              @click.stop="handleAddCart(product)"
-              title="加入购物车"
-            >
-              ♡
-            </button>
+           
           </div>
+
 
           <!-- 商品信息 -->
           <div class="product-content">
@@ -504,7 +516,38 @@ onMounted(() => {
   flex-direction: column;
   gap: 18px;
 }
+.product-card {
+  position: relative;
+}
 
+/* 商品卡片右上角心形 */
+.product-card .heart-btn {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 5;
+
+  width: 36px;
+  height: 36px;
+
+  border: none;
+  border-radius: 50%;
+
+  background: #f1f5f9;
+  color: #64748b;
+
+  font-size: 23px;
+  line-height: 1;
+
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.product-card .heart-btn:hover {
+  background: #2563eb;
+  color: white;
+  transform: scale(1.1);
+}
 .product-card {
   display: flex;
   gap: 25px;

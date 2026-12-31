@@ -24,7 +24,12 @@ const routes = [
   path: '/product/:id',
   name: 'ProductDetail',
   component: ProductDetail
-  }
+  },
+  {
+  path: '/cart',
+  name: 'Cart',
+  component: () => import('../views/Cart.vue')
+}
 ]
 
 const router = createRouter({

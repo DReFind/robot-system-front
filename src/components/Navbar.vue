@@ -3,6 +3,37 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { getCartItems } from '../api/index.js'
+// 购物车商品数量
+const cartCount = ref(0)
+
+// 查询购物车数量
+async function loadCartCount() {
+  try {
+    const list = await getCartItems()
+
+    // 统计购物车中所有商品的数量
+    cartCount.value = list.reduce((sum, item) => {
+      return sum + Number(item.quantity || 0)
+    }, 0)
+  } catch (error) {
+    console.error('获取购物车数量失败：', error)
+  }
+}
+
+// 监听加入购物车事件
+function handleCartUpdate() {
+  loadCartCount()
+}
+
+onMounted(() => {
+  loadCartCount()
+  window.addEventListener('cart-updated', handleCartUpdate)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('cart-updated', handleCartUpdate)
+})
 const searchKeyword = ref('')
 
 // 搜索商品
@@ -136,11 +167,18 @@ function goToProfile() {
         </button>
       </div>
 
-        <button class="cart-btn" aria-label="购物车">
+        <!-- <button class="cart-btn" aria-label="购物车" @click="router.push('/cart')">
           <span>🛒</span>
-          <i>0</i>
-        </button>
-
+          <i>{{ cartCount }}</i>
+        </button> -->
+<RouterLink
+  to="/cart"
+  class="cart-btn"
+  aria-label="购物车"
+>
+  <span>🛒</span>
+  <i>{{ cartCount }}</i>
+</RouterLink>
         <!-- 未登录 -->
         <RouterLink
           v-if="!userInfo"
@@ -352,17 +390,15 @@ function goToProfile() {
   color: #334155;
   font-size: 13px;
 }
-
 .cart-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
-  width: 38px;
-  height: 38px;
-  border: none;
-  border-radius: 50%;
-  background: #f8fafc;
+  z-index: 10;
   cursor: pointer;
-  font-size: 19px;
-  transition: all 0.2s;
+  pointer-events: auto;
+  text-decoration: none;
 }
 
 .cart-btn:hover {
