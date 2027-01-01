@@ -228,3 +228,33 @@ export async function deleteCartItem(id) {
 
   return result.data
 }
+
+
+
+// 获取机器人一级分类
+export async function getProductCategories() {
+  const token = sessionStorage.getItem('token')
+
+  if (!token) {
+    throw new Error('请先登录')
+  }
+
+  const response = await fetch('/api/user/productCategory/list', {
+    method: 'GET',
+    headers: {
+      'Authorization': token
+    }
+  })
+
+  const result = await response.json()
+
+  if (response.status === 401) {
+    throw new Error('登录已过期，请重新登录')
+  }
+
+  if (!response.ok || Number(result.code) !== 1) {
+    throw new Error(result.msg || '获取产品分类失败')
+  }
+
+  return result.data || []
+}

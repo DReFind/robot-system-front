@@ -139,8 +139,7 @@ function goToProfile() {
       <!-- 导航 -->
       <nav class="nav-menu">
         <RouterLink to="/UserHome">首页</RouterLink>
-        <a href="#products">机器人产品</a>
-        <a href="#">产品分类</a>
+        <RouterLink to="/product/category">机器人产品</RouterLink>
         <a href="#">关于我们</a>
         <a href="#">联系我们</a>
       </nav>
